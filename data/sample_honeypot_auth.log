@@ -1,0 +1,20 @@
+# SYNTHETIC LOG FILE - for demonstration/testing only.
+# Plain-syslog honeypot auth log, same grammar as data/sample_auth.log.
+# Represents SSH auth attempts captured by a honeypot sensor.
+
+# --- Brute force: 6 failed attempts against one account from one IP within 120s ---
+2026-08-22 13:00:00 honeypot-sensor01 sshd[30001]: Failed password for invalid user oracle from 45.33.32.156 port 44001 ssh2
+2026-08-22 13:00:15 honeypot-sensor01 sshd[30002]: Failed password for invalid user oracle from 45.33.32.156 port 44002 ssh2
+2026-08-22 13:00:30 honeypot-sensor01 sshd[30003]: Failed password for invalid user oracle from 45.33.32.156 port 44003 ssh2
+2026-08-22 13:00:45 honeypot-sensor01 sshd[30004]: Failed password for invalid user oracle from 45.33.32.156 port 44004 ssh2
+2026-08-22 13:01:00 honeypot-sensor01 sshd[30005]: Failed password for invalid user oracle from 45.33.32.156 port 44005 ssh2
+2026-08-22 13:01:15 honeypot-sensor01 sshd[30006]: Failed password for invalid user oracle from 45.33.32.156 port 44006 ssh2
+
+# --- Privileged targeting: repeated attempts against "admin" from one IP ---
+2026-08-22 13:10:00 honeypot-sensor01 sshd[30101]: Failed password for admin from 185.220.101.5 port 44101 ssh2
+2026-08-22 13:10:20 honeypot-sensor01 sshd[30102]: Failed password for admin from 185.220.101.5 port 44102 ssh2
+2026-08-22 13:10:40 honeypot-sensor01 sshd[30103]: Failed password for admin from 185.220.101.5 port 44103 ssh2
+
+# --- Malformed / irrelevant entries: must be skipped, not crash the parser ---
+2026-08-22 13:20:00 honeypot-sensor01 sshd[30201]: Connection closed by 45.33.32.156 port 44200 [preauth]
+this line is not a valid honeypot auth log entry and should be skipped

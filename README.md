@@ -12,6 +12,7 @@ export structured reports for further analysis.
 ## Features
 
 - Log parsing for Linux/SSH-style authentication logs
+- Honeypot log ingestion (Cowrie JSON-lines and plain-syslog honeypot formats)
 - Event normalization into a consistent structured format
 - Brute-force attack detection
 - Password spraying detection
@@ -21,6 +22,7 @@ export structured reports for further analysis.
 - Severity classification (LOW / MEDIUM / HIGH / CRITICAL)
 - MITRE ATT&CK technique mapping
 - Terminal, CSV, and JSON reporting
+- Flask web dashboard for browsing alerts in the browser
 - Configurable detection thresholds (`config.json`)
 - Simple CLI (`main.py`)
 - Automated tests with pytest
@@ -54,9 +56,11 @@ Authentication Logs
 | Models | `src/models.py` | `LogEvent`, `Alert`, `Severity` — shared data structures |
 | Config | `src/config.py` | Loads/validates detection thresholds from `config.json` |
 | Parser | `src/parser.py` | Regex-based parsing of raw log lines into `LogEvent` objects |
+| Honeypot Parser | `src/honeypot_parser.py` | Parses Cowrie JSON and plain-syslog honeypot logs into `LogEvent` objects |
 | Detector | `src/detector.py` | Five independent rule functions that turn events into `Alert` objects |
 | Reporter | `src/reporter.py` | Terminal output, CSV export, JSON export, run summary |
 | CLI | `main.py` | Orchestrates the pipeline end to end |
+| Dashboard | `app.py` | Flask web UI that runs the pipeline live and renders alerts in the browser |
 
 ## Installation
 
@@ -88,6 +92,10 @@ python main.py --file data/sample_auth.log --format all
 # Use a custom config or output directory
 python main.py --file data/sample_auth.log --config config.json --output-dir output/
 
+# Analyze a honeypot log instead of a standard auth log (see "Honeypot Log
+# Ingestion" below)
+python main.py --file data/sample_honeypot_cowrie.jsonl --source-type honeypot-json
+
 # Help
 python main.py --help
 ```
@@ -110,14 +118,79 @@ in `config.json` rather than hard-coded — see that file for defaults.
 Unusual login time is treated as a **low-confidence, informational** signal only.
 It is not automatically classified as malicious.
 
+## Web Dashboard
+
+A lightweight Flask dashboard renders alerts as a filterable/sortable HTML table,
+as an alternative to reading CSV/JSON files.
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+Then open **http://127.0.0.1:5000** in a browser.
+
+The dashboard reuses the exact same pipeline as the CLI (`load_config` →
+`parse_*` → `run_detections`), so results always reflect the current log file
+and `config.json` — nothing is precomputed. Use the dropdowns, or query
+params directly, to control what's shown:
+
+```
+http://127.0.0.1:5000/?source=honeypot-json&severity=HIGH&sort=timestamp
+```
+
+- `source` — `auth`, `honeypot-json`, or `honeypot-auth` (which log source to analyze)
+- `severity` — minimum severity to display (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`)
+- `sort` — `severity` (default) or `timestamp` (newest first)
+
+The table shows timestamp, source IP, alert type, severity, and affected
+account for each alert. `output/alerts.json` / `output/alerts.csv` (produced
+via `python main.py --format json|csv`) remain available separately for
+offline inspection or integration elsewhere.
+
+![Mini SIEM dashboard showing a filtered, sorted alert table](docs/screenshots/04_dashboard.svg)
+
+## Honeypot Log Ingestion
+
+In addition to standard auth.log files, the analyzer can ingest logs from a
+honeypot (e.g. [Cowrie](https://github.com/cowrie/cowrie)) as an additional
+log source, feeding the same detection engine used for regular auth logs.
+Two formats are supported:
+
+| Format | `--source-type` | Sample file |
+|---|---|---|
+| Cowrie JSON-lines (one JSON object per line) | `honeypot-json` | `data/sample_honeypot_cowrie.jsonl` |
+| Plain-syslog honeypot auth log (same grammar as `data/sample_auth.log`) | `honeypot-auth` | `data/sample_honeypot_auth.log` |
+
+```bash
+python main.py --file data/sample_honeypot_cowrie.jsonl --source-type honeypot-json
+python main.py --file data/sample_honeypot_auth.log --source-type honeypot-auth
+```
+
+`src/honeypot_parser.py` normalizes both formats into the same `LogEvent`
+structure produced by `src/parser.py` for standard auth logs — mapping, for
+Cowrie, `eventid` (`cowrie.login.failed`/`cowrie.login.success`) to
+`event_type`/`status`, `src_ip` to `source_ip`, `username`, and ISO 8601
+`timestamp` to `timestamp`. Because `LogEvent` is the shared contract, **all
+five detection rules apply identically to honeypot data** — no changes to
+`src/detector.py` are needed. `data/sample_honeypot_cowrie.jsonl` is crafted
+to trigger brute force, password spraying, successful-after-failures,
+privileged targeting, and unusual-login-time alerts, so you can exercise
+every rule against honeypot data immediately.
+
+The Flask dashboard can also point at either honeypot source via its
+`source` dropdown/query param — see **Web Dashboard** above.
+
 ## Sample Data
 
-`data/sample_auth.log` and `data/sample_normal.log` are **synthetic, hand-crafted
-log files** used only to demonstrate and test the analyzer. No real hosts, IP
-addresses, credentials, or systems are represented. `sample_auth.log` contains one
-example of every detection scenario plus a couple of malformed lines (to exercise
-error handling); `sample_normal.log` contains only routine activity and should
-produce zero alerts.
+`data/sample_auth.log`, `data/sample_normal.log`, `data/sample_honeypot_cowrie.jsonl`,
+and `data/sample_honeypot_auth.log` are all **synthetic, hand-crafted log files**
+used only to demonstrate and test the analyzer. No real hosts, IP addresses,
+credentials, or systems are represented. `sample_auth.log` contains one example
+of every detection scenario plus a couple of malformed lines (to exercise error
+handling); `sample_normal.log` contains only routine activity and should produce
+zero alerts; the two honeypot sample files exercise the same detection rules via
+`src/honeypot_parser.py` (see **Honeypot Log Ingestion** above).
 
 ## Example Output
 
@@ -217,6 +290,13 @@ A single alert block from the same run, showing severity, evidence, and MITRE ma
 
 ![JSON report written to output/alerts.json](docs/screenshots/03_json_report.svg)
 
+**4. Web dashboard**
+
+`python app.py`, then open http://127.0.0.1:5000 — filtered to `honeypot-json`
+source, `HIGH`+ severity, sorted newest first.
+
+![Mini SIEM dashboard showing a filtered, sorted alert table](docs/screenshots/04_dashboard.svg)
+
 ## Testing
 
 ```bash
@@ -228,6 +308,10 @@ Tests cover:
 - malformed log lines (skipped, not crashed)
 - each of the five detection rules
 - normal activity producing zero alerts
+- Cowrie JSON and plain-syslog honeypot log parsing (`tests/test_honeypot_parser.py`)
+- honeypot events triggering the same detection rules as regular auth logs
+- Flask dashboard routes: default view, severity filtering, source switching,
+  and graceful handling of a missing log file (`tests/test_app.py`)
 
 ## Skills Demonstrated
 
@@ -239,6 +323,8 @@ Tests cover:
 - MITRE ATT&CK framework mapping
 - Authentication security (brute force, password spraying, credential attacks)
 - Structured security reporting (CSV/JSON)
+- Honeypot log ingestion (Cowrie JSON, syslog auth log)
+- Web application development (Flask, Jinja2)
 - Automated testing (pytest)
 
 ## Ethical Note
@@ -253,21 +339,32 @@ or third-party service.
 ```
 mini-siem-log-analyzer/
 ├── main.py
+├── app.py
 ├── README.md
 ├── requirements.txt
 ├── config.json
 ├── .gitignore
 ├── data/
 │   ├── sample_auth.log
-│   └── sample_normal.log
+│   ├── sample_normal.log
+│   ├── sample_honeypot_cowrie.jsonl
+│   └── sample_honeypot_auth.log
 ├── src/
 │   ├── models.py
 │   ├── config.py
 │   ├── parser.py
+│   ├── honeypot_parser.py
 │   ├── detector.py
 │   └── reporter.py
+├── templates/
+│   └── index.html
+├── static/
+│   └── style.css
 ├── tests/
 │   ├── test_parser.py
-│   └── test_detector.py
+│   ├── test_detector.py
+│   ├── test_honeypot_parser.py
+│   └── test_app.py
+├── docs/screenshots/
 └── output/
 ```

@@ -1,0 +1,5 @@
+/* Bootstrap has no built-in 4-tier severity palette, so define one. */
+.severity-critical { background-color: #dc3545; color: #fff; }
+.severity-high      { background-color: #fd7e14; color: #fff; }
+.severity-medium    { background-color: #ffc107; color: #000; }
+.severity-low       { background-color: #6c757d; color: #fff; }
