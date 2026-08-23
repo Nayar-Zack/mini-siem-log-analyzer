@@ -1,0 +1,11 @@
+# SYNTHETIC LOG FILE - for demonstration/testing only.
+# Contains only routine authentication activity. Running the analyzer
+# against this file should produce zero security alerts.
+
+2026-08-22 08:05:00 web-srv01 sshd[30001]: Accepted password for jdoe from 192.168.1.10 port 52001 ssh2
+2026-08-22 08:10:00 web-srv01 sshd[30002]: Accepted password for alice from 192.168.1.11 port 52002 ssh2
+2026-08-22 08:15:00 web-srv01 sshd[30003]: Failed password for bob from 192.168.1.12 port 52003 ssh2
+2026-08-22 08:15:20 web-srv01 sshd[30004]: Accepted password for bob from 192.168.1.12 port 52004 ssh2
+2026-08-22 09:00:00 web-srv01 sshd[30005]: Accepted password for carol from 192.168.1.13 port 52005 ssh2
+2026-08-22 13:30:00 web-srv01 sshd[30006]: Accepted password for jdoe from 192.168.1.10 port 52006 ssh2
+2026-08-22 16:45:00 web-srv01 sshd[30007]: Accepted password for alice from 192.168.1.11 port 52007 ssh2

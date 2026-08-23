@@ -1,0 +1,36 @@
+# SYNTHETIC LOG FILE - for demonstration/testing only.
+# Modeled on Linux /var/log/auth.log SSH entries. No real hosts, IPs, or
+# credentials are represented here. Generated to exercise every detection
+# rule implemented by this project.
+
+# --- Normal activity: routine logins by different users ---
+2026-08-22 09:15:00 web-srv01 sshd[10001]: Accepted password for jdoe from 192.168.1.10 port 51422 ssh2
+2026-08-22 09:20:00 web-srv01 sshd[10002]: Accepted password for alice from 192.168.1.11 port 51500 ssh2
+2026-08-22 09:25:00 web-srv01 sshd[10003]: Failed password for alice from 192.168.1.11 port 51501 ssh2
+2026-08-22 09:25:30 web-srv01 sshd[10004]: Accepted password for alice from 192.168.1.11 port 51502 ssh2
+
+# --- Brute force: 5 failed attempts against one account from one IP within 120s ---
+2026-08-22 10:00:00 web-srv01 sshd[20001]: Failed password for admin from 203.0.113.50 port 40001 ssh2
+2026-08-22 10:00:15 web-srv01 sshd[20002]: Failed password for admin from 203.0.113.50 port 40002 ssh2
+2026-08-22 10:00:30 web-srv01 sshd[20003]: Failed password for admin from 203.0.113.50 port 40003 ssh2
+2026-08-22 10:00:45 web-srv01 sshd[20004]: Failed password for admin from 203.0.113.50 port 40004 ssh2
+2026-08-22 10:01:00 web-srv01 sshd[20005]: Failed password for admin from 203.0.113.50 port 40005 ssh2
+
+# --- Password spraying: one IP, multiple usernames, short window ---
+2026-08-22 10:05:00 web-srv01 sshd[20101]: Failed password for invalid user root from 198.51.100.77 port 41001 ssh2
+2026-08-22 10:05:20 web-srv01 sshd[20102]: Failed password for admin from 198.51.100.77 port 41002 ssh2
+2026-08-22 10:05:40 web-srv01 sshd[20103]: Failed password for jdoe from 198.51.100.77 port 41003 ssh2
+2026-08-22 10:06:00 web-srv01 sshd[20104]: Failed password for alice from 198.51.100.77 port 41004 ssh2
+
+# --- Successful login after repeated failures ---
+2026-08-22 11:00:00 web-srv01 sshd[20201]: Failed password for mconnor from 203.0.113.99 port 42001 ssh2
+2026-08-22 11:00:20 web-srv01 sshd[20202]: Failed password for mconnor from 203.0.113.99 port 42002 ssh2
+2026-08-22 11:00:40 web-srv01 sshd[20203]: Failed password for mconnor from 203.0.113.99 port 42003 ssh2
+2026-08-22 11:01:00 web-srv01 sshd[20204]: Accepted password for mconnor from 203.0.113.99 port 42004 ssh2
+
+# --- Unusual login time: successful authentication during off-hours ---
+2026-08-22 02:30:00 web-srv01 sshd[20301]: Accepted password for night_owl from 203.0.113.10 port 43001 ssh2
+
+# --- Malformed / irrelevant entries: must be skipped, not crash the parser ---
+2026-08-22 09:30:00 web-srv01 sshd[10005]: Connection closed by 192.168.1.12 port 51600 [preauth]
+this line is not a valid auth log entry and should be skipped

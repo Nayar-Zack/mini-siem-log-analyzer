@@ -1,0 +1,12 @@
+{
+    "brute_force_threshold": 5,
+    "brute_force_window_seconds": 120,
+    "password_spray_threshold": 4,
+    "password_spray_window_seconds": 120,
+    "successful_after_failures_threshold": 3,
+    "successful_after_failures_window_seconds": 300,
+    "privileged_accounts": ["root", "admin", "administrator"],
+    "privileged_target_threshold": 3,
+    "unusual_login_start_hour": 0,
+    "unusual_login_end_hour": 5
+}
