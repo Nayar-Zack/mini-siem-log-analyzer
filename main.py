@@ -7,6 +7,7 @@ security alerts to the terminal and/or CSV/JSON files.
 Example:
     python main.py --file data/sample_auth.log
     python main.py --file data/sample_auth.log --format all
+    python main.py --file data/sample_honeypot_cowrie.jsonl --source-type honeypot-json
 """
 
 from __future__ import annotations
@@ -17,8 +18,16 @@ from pathlib import Path
 
 from src.config import load_config
 from src.detector import run_detections
+from src.honeypot_parser import parse_cowrie_json_file, parse_honeypot_auth_file
 from src.parser import parse_log_file
 from src.reporter import print_summary, print_terminal_report, write_csv_report, write_json_report
+
+# --source-type -> parser function, all sharing the (events, skipped_count) contract.
+_PARSERS = {
+    "auth": parse_log_file,
+    "honeypot-json": parse_cowrie_json_file,
+    "honeypot-auth": parse_honeypot_auth_file,
+}
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -38,6 +47,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Report output format (default: terminal)",
     )
     parser.add_argument(
+        "--source-type",
+        choices=["auth", "honeypot-json", "honeypot-auth"],
+        default="auth",
+        help=(
+            "Format of --file: standard auth.log (default), Cowrie JSON-lines "
+            "honeypot log, or plain-syslog honeypot auth log."
+        ),
+    )
+    parser.add_argument(
         "--config",
         default="config.json",
         help="Path to the detection config file (default: config.json)",
@@ -54,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
     try:
-        events, malformed_skipped = parse_log_file(args.file)
+        events, malformed_skipped = _PARSERS[args.source_type](args.file)
     except FileNotFoundError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

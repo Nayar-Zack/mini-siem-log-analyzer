@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini SIEM Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+  <h1 class="mb-1">Mini SIEM / SOC Dashboard</h1>
+  <p class="text-muted">Source: <code>{{ file_path }}</code> &middot; {{ alerts|length }} alert(s)</p>
+
+  {% if error %}
+    <div class="alert alert-warning">{{ error }}</div>
+  {% endif %}
+
+  <form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-auto">
+      <label class="form-label mb-0 small text-muted">Log source</label>
+      <select name="source" class="form-select" onchange="this.form.submit()">
+        {% for source in sources %}
+          <option value="{{ source }}" {% if source == selected_source %}selected{% endif %}>{{ source }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label mb-0 small text-muted">Minimum severity</label>
+      <select name="severity" class="form-select" onchange="this.form.submit()">
+        <option value="">All severities</option>
+        {% for severity in severities %}
+          <option value="{{ severity }}" {% if severity == selected_severity %}selected{% endif %}>{{ severity }}+</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label mb-0 small text-muted">Sort by</label>
+      <select name="sort" class="form-select" onchange="this.form.submit()">
+        <option value="severity" {% if selected_sort == "severity" %}selected{% endif %}>Severity</option>
+        <option value="timestamp" {% if selected_sort == "timestamp" %}selected{% endif %}>Newest first</option>
+      </select>
+    </div>
+  </form>
+
+  <table class="table table-striped table-sm bg-white shadow-sm">
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Source IP</th>
+        <th>Alert Type</th>
+        <th>Severity</th>
+        <th>Affected Account</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for alert in alerts %}
+      <tr>
+        <td>{{ alert.timestamp.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+        <td>{{ alert.source_ip }}</td>
+        <td>{{ alert.alert_name }}</td>
+        <td><span class="badge severity-{{ alert.severity.value|lower }}">{{ alert.severity.value }}</span></td>
+        <td>{{ alert.username }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="text-center text-muted py-4">No alerts for this source/filter.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>
