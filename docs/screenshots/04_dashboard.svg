@@ -73,5 +73,4 @@
 <text x="720" y="386" font-size="13" fill="#212529">night_owl</text>
 
 <rect x="30" y="402" width="840" height="1" fill="#dee2e6"/>
-<text x="30" y="430" font-size="12" fill="#adb5bd">Mock UI preview — swap for a live screenshot after running `python app.py`.</text>
 </svg>
